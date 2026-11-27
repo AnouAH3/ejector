@@ -10,7 +10,7 @@
 ![Swift](https://img.shields.io/badge/Swift-6.4-orange)
 ![Size](https://img.shields.io/badge/App-%3C1%20MB-success)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
-![Tests](https://img.shields.io/badge/tests-23%20passing-success)
+![Tests](https://img.shields.io/badge/tests-30%20passing-success)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ## Why
@@ -21,6 +21,7 @@ Ejector fills that gap:
 
 - Lists who is blocking the eject — name, PID, user, reason (reading, writing, working directory, or declared to Disk Arbitration) and the file involved.
 - Quits one process or all of them, with a single admin prompt only when a root process is involved.
+- **Fix & eject**: one click loops *quit → retry* until the disk is really gone.
 - Re-checks afterwards and only tells you it's safe to unplug once the volume is **actually** gone.
 - Works for root daemons too (`mds`, `fseventsd`, `backupd`), which a normal user can't even see with `lsof`.
 
@@ -36,11 +37,17 @@ The app ships in English and Simplified Chinese, follows the system language, an
 `--lang en|zh`. Screenshots are real captures of the running app with a demo diagnosis —
 no mockups.
 
+Ejector is a menu bar app: it lives as the ⏏ icon in the menu bar. If you'd rather see it in
+the Dock, enable **Show icon in Dock** from its menu. **Launch at login** is a checkbox in
+the same menu (System Settings → General → Login Items after that).
+
 ## Install
 
 ### Download the `.dmg`
 
 Grab the latest `Ejector-<version>.dmg` from [Releases](../../releases/latest), open it, and drag **Ejector** into *Applications*.
+Then double-click **Ejector** in *Applications*: the app has an icon there, and it puts ⏏ in the
+menu bar. Nothing appears in the Dock unless you turn on *Show icon in Dock*.
 
 > The build is **ad-hoc signed, not notarized** (there is no Apple Developer ID behind this project yet). On first launch macOS may block it: right-click the app → **Open**, or run
 > `xattr -dr com.apple.quarantine /Applications/Ejector.app`.
@@ -61,7 +68,8 @@ Or build the DMG yourself:
 bash scripts/build-dmg.sh      # → dist/Ejector-<version>.dmg
 ```
 
-Uninstall: quit from the menu, delete the app. No installer, no background helper, no kernel extension, no login item.
+Uninstall: quit from the menu, turn off *Launch at login* if you enabled it, then delete the app.
+No installer, no background helper, no kernel extension.
 
 ## How it works
 
@@ -126,12 +134,13 @@ Exit codes: `0` success, `2` blocked by processes, `3` bad arguments, `4` needs 
 - Kernel-level holders (e.g. a corrupted filesystem) are invisible; the app says so explicitly instead of pretending success.
 - Quitting a process can lose unsaved data (see safety notes).
 - Unprivileged `lsof` can't see other users' processes; root blockers rely on the DA dissent.
-- Not implemented yet: launch at login, Spotlight index exclusion, automatic takeover of a failed eject, force-unmount.
+- Not implemented yet: Spotlight index exclusion helper, automatic force-unmount of a stuck volume, App Store distribution.
+- *Fix & eject* can't help when the holder is invisible (kernel, corrupt filesystem); it reports that state instead of looping forever.
 
 ## Build & verify
 
 ```bash
-bash scripts/verify.sh   # build → 23 unit tests → real APFS image e2e → app bundle → CLI smoke
+bash scripts/verify.sh   # build → 30 unit tests → real APFS image e2e → app bundle → CLI smoke
 ```
 
 The e2e test mounts a temporary APFS disk image, holds it open from a real process, and verifies diagnose/kill/unmount end to end. No real disk is touched.
@@ -157,20 +166,25 @@ Sources/EjectorCore/      pure logic (testable, no UI)
   ProcessTerminator.swift plain termination + osascript elevation
   Blocker.swift           merges "system dissent" and "open files"
   EjectorEngine.swift     diagnosis & unmount orchestration
+  Repair.swift            the "Fix & eject" loop (kill → retry)
+  L10n.swift              English / Simplified Chinese strings
 Sources/EjectorCLI/       ejectorctl
-Sources/Ejector/          AppKit menu bar app
+Sources/Ejector/          AppKit menu bar app (LoginItem.swift wraps SMAppService)
+Assets/AppIcon.icns       app icon (regenerate: bash scripts/make-icon.sh)
 Tests/EjectorCoreTests/   Swift Testing unit tests
 scripts/verify.sh         full verification entry point
+scripts/make-icon.sh      regenerate the app icon
+scripts/make-hero.sh      regenerate README hero images
 docs/adr/                 design decisions
 ```
 
 ## Roadmap
 
-- [ ] Launch at login (`SMAppService.mainApp`, toggle in settings)
-- [ ] One-click fix: automatically quit all blockers until the eject succeeds
+- [x] Launch at login (`SMAppService.mainApp`, menu toggle)
+- [x] One-click fix: automatically quit all blockers until the eject succeeds
+- [x] English + Simplified Chinese, with matching screenshots
 - [ ] Spotlight index exclusion helper (`mdutil -i off`, requires admin)
 - [ ] Developer ID signing + notarization so the download opens without a Gatekeeper detour
-- [ ] English (and other) localization
 
 ## License
 

@@ -21,6 +21,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
         rebuild(menu)
 
+        if UserDefaults.standard.bool(forKey: Self.dockIconPreferenceKey) {
+            NSApp.setActivationPolicy(.regular)
+        }
+
         if CommandLine.arguments.contains("--demo-window") {
             showDemoWindow()
         }
@@ -47,6 +51,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             inspect.representedObject = volume
             submenu.addItem(inspect)
 
+            let fix = NSMenuItem(title: L10n.t("一键修复并推出", "Fix & eject"), action: #selector(fixAndEject(_:)), keyEquivalent: "")
+            fix.target = self
+            fix.representedObject = volume
+            submenu.addItem(fix)
+
             let path = NSMenuItem(title: volume.mountPoint, action: nil, keyEquivalent: "")
             path.isEnabled = false
             submenu.addItem(path)
@@ -56,6 +65,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
+
+        let loginState = LoginItem.state()
+        let login = NSMenuItem(
+            title: L10n.t("开机启动", "Launch at login"),
+            action: #selector(toggleLoginItem(_:)),
+            keyEquivalent: ""
+        )
+        login.target = self
+        login.state = loginState == .enabled ? .on : .off
+        login.isEnabled = loginState != .unsupported
+        if loginState == .requiresApproval {
+            login.title = L10n.t("开机启动（需在系统设置中允许）", "Launch at login (approve in Settings)")
+        }
+        menu.addItem(login)
+
+        let dock = NSMenuItem(
+            title: L10n.t("在 Dock 中显示图标", "Show icon in Dock"),
+            action: #selector(toggleDockIcon(_:)),
+            keyEquivalent: ""
+        )
+        dock.target = self
+        dock.state = UserDefaults.standard.bool(forKey: Self.dockIconPreferenceKey) ? .on : .off
+        menu.addItem(dock)
 
         let refresh = NSMenuItem(title: L10n.t("刷新磁盘列表", "Refresh disk list"), action: #selector(refreshMenu), keyEquivalent: "r")
         refresh.target = self
@@ -74,21 +106,85 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openInspector(_ sender: NSMenuItem) {
         guard let volume = sender.representedObject as? MountedVolume else { return }
+        showInspector(for: volume, autoRepair: false)
+    }
+
+    @objc private func fixAndEject(_ sender: NSMenuItem) {
+        guard let volume = sender.representedObject as? MountedVolume else { return }
+        showInspector(for: volume, autoRepair: true)
+    }
+
+    private func showInspector(for volume: MountedVolume, autoRepair: Bool) {
         NSApp.activate(ignoringOtherApps: true)
 
         if let existing = inspectors.first(where: { $0.volume.mountPoint == volume.mountPoint }) {
             existing.showWindow(nil)
             existing.window?.makeKeyAndOrderFront(nil)
+            if autoRepair {
+                existing.startRepair(confirmSystemServices: true)
+            }
             return
         }
 
-        let controller = InspectWindowController(volume: volume, engine: engine)
+        let controller = InspectWindowController(volume: volume, engine: engine, autoRepair: autoRepair)
         controller.onClose = { [weak self] in
             self?.inspectors.removeAll { $0 === controller }
         }
         inspectors.append(controller)
         controller.showWindow(nil)
         controller.window?.makeKeyAndOrderFront(nil)
+    }
+
+    // MARK: - Preferences
+
+    static let dockIconPreferenceKey = "showDockIcon"
+
+    @objc private func toggleDockIcon(_ sender: NSMenuItem) {
+        let enabled = !UserDefaults.standard.bool(forKey: Self.dockIconPreferenceKey)
+        UserDefaults.standard.set(enabled, forKey: Self.dockIconPreferenceKey)
+        NSApp.setActivationPolicy(enabled ? .regular : .accessory)
+        if let menu = statusItem.menu { rebuild(menu) }
+    }
+
+    @objc private func toggleLoginItem(_ sender: NSMenuItem) {
+        let enable = LoginItem.state() != .enabled
+        let state = LoginItem.setEnabled(enable)
+
+        switch state {
+        case .failed(let message):
+            presentAlert(
+                title: L10n.t("无法更新开机启动", "Could not update launch at login"),
+                message: message
+            )
+        case .requiresApproval:
+            presentAlert(
+                title: L10n.t("需要在系统设置中允许", "Approval needed"),
+                message: L10n.t(
+                    "打开 系统设置 → 通用 → 登录项，允许 Ejector 在登录时打开。",
+                    "Open System Settings → General → Login Items and allow Ejector to open at login."
+                )
+            )
+        case .unsupported:
+            presentAlert(
+                title: L10n.t("请从应用程序文件夹运行", "Run the packaged app"),
+                message: L10n.t(
+                    "开机启动只对安装后的 Ejector.app 生效。",
+                    "Launch at login only works for the packaged Ejector.app."
+                )
+            )
+        default:
+            break
+        }
+
+        if let menu = statusItem.menu { rebuild(menu) }
+    }
+
+    private func presentAlert(title: String, message: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: L10n.t("好", "OK"))
+        alert.runModal()
     }
 
     /// 开发期截图用：把示例诊断结果放进真实窗口并打印窗口号，方便外部

@@ -10,6 +10,7 @@ swift build -c release
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "Assets/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 cp ".build/release/Ejector" "$APP/Contents/MacOS/Ejector"
 
 cat > "$APP/Contents/Info.plist" <<'PLIST'
@@ -27,8 +28,10 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <string>Ejector</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.0</string>
+    <string>0.2.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>LSMinimumSystemVersion</key>

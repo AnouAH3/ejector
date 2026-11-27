@@ -8,9 +8,9 @@
 
 ![macOS](https://img.shields.io/badge/macOS-14%2B-blue)
 ![Swift](https://img.shields.io/badge/Swift-6.4-orange)
-![Size](https://img.shields.io/badge/App-448%20KB-success)
+![Size](https://img.shields.io/badge/App-%3C1%20MB-success)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
-![Tests](https://img.shields.io/badge/tests-23%20passing-success)
+![Tests](https://img.shields.io/badge/tests-30%20passing-success)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ## 为什么
@@ -21,6 +21,7 @@ Ejector 把中间缺的那一步补上：
 
 - 显示占用者的名称、PID、用户、原因（读 / 写 / 工作目录 / 向系统声明占用）、涉及的文件路径；
 - 允许你逐个结束进程，或一次结束全部；
+- **一键修复**：自动循环「结束占用者 → 重试卸载」，直到卷真的被推出；
 - 结束后自动重查，确认卷真的卸载了才提示"可以拔出"；
 - root 进程（`mds`、`fseventsd`、`backupd` 等）也能识别并结束，需要时弹一次管理员授权。
 
@@ -35,11 +36,15 @@ Ejector 把中间缺的那一步补上：
 界面支持简体中文与英文，默认跟随系统语言，可用 `--lang zh|en` 强制指定。
 截图是真实运行的捕获（示例诊断数据），不是拼贴的假图。
 
+Ejector 是菜单栏 App：常驻在右上角 ⏏。如果想在 Dock 里看到它，菜单里勾选
+**在 Dock 中显示图标**；**开机启动**也在同一个菜单里（之后可在 系统设置 → 通用 → 登录项 管理）。
+
 ## 安装
 
 ### 下载 `.dmg`
 
 从 [Releases](../../releases/latest) 下载最新的 `Ejector-<version>.dmg`，打开后把 **Ejector** 拖进*应用程序*。
+然后到*应用程序*文件夹双击 **Ejector**：它有自己的图标，启动后菜单栏出现 ⏏；默认不占用 Dock。
 
 > 当前是 **ad-hoc 签名、未公证**（还没有 Apple Developer ID）。首次打开可能被 Gatekeeper 拦：右键 → **打开**，或运行
 > `xattr -dr com.apple.quarantine /Applications/Ejector.app`。
@@ -60,7 +65,7 @@ open dist/Ejector.app          # 菜单栏出现 ⏏
 bash scripts/build-dmg.sh      # → dist/Ejector-<version>.dmg
 ```
 
-**卸载** = 菜单栏"退出 Ejector" + 删除 App。没有安装器、后台 helper、内核扩展、登录项。
+**卸载** = 菜单栏"退出 Ejector"，若开过"开机启动"先关掉，再删除 App。没有安装器、后台 helper、内核扩展。
 
 ## 工作方式
 
@@ -121,6 +126,7 @@ Ejector 不猜测、不扫全盘，而是**先让系统自己说出元凶**，�
 ## 已知限制
 
 - 看不到内核级占用（如文件系统本身损坏）；这类情况会明确提示"没有找到可见进程"，而不是假装成功。
+- 暂未实现：Spotlight 索引排除助手、卡死卷的自动强制卸载、App Store 分发。
 - 结束进程可能丢数据，见上。
 - 非 root 的 `lsof` 只列当前用户能看到的进程；root 占用者靠 DA 指认 + 管理员结束。
 - 未做：开机自启、Spotlight 索引排除、自动接管系统卸载失败、强制卸载（见 `tasks/BACKLOG.md`）。
@@ -131,7 +137,7 @@ Ejector 不猜测、不扫全盘，而是**先让系统自己说出元凶**，�
 bash scripts/verify.sh
 ```
 
-包含：构建 → 23 个 Swift Testing 单元测试 → 真实 APFS 磁盘映像 + 真实占用进程的端到端验证 → App 打包 → CLI 冒烟。e2e 只碰临时磁盘映像，不碰真实磁盘。
+包含：构建 → 30 个 Swift Testing 单元测试 → 真实 APFS 磁盘映像 + 真实占用进程的端到端验证 → App 打包 → CLI 冒烟。e2e 只碰临时磁盘映像，不碰真实磁盘。
 
 没有 Xcode/预览时可以离线检查界面：
 
@@ -154,20 +160,25 @@ Sources/EjectorCore/      纯逻辑内核（可测、无 UI）
   ProcessTerminator.swift 普通结束 + osascript 提权
   Blocker.swift           合并"系统指认"与"打开文件"为占用者
   EjectorEngine.swift     诊断与卸载编排
+  Repair.swift            一键修复循环（结束 → 重试）
+  L10n.swift              中英文文案
 Sources/EjectorCLI/       ejectorctl
-Sources/Ejector/          AppKit 菜单栏 App
+Sources/Ejector/          AppKit 菜单栏 App（LoginItem.swift 封装 SMAppService）
+Assets/AppIcon.icns       App 图标（重建：bash scripts/make-icon.sh）
 Tests/EjectorCoreTests/   Swift Testing 单元测试
 scripts/verify.sh         全量验证入口
+scripts/make-icon.sh      重新生成 App 图标
+scripts/make-hero.sh      重新生成 README 头图
 docs/adr/                 技术取舍
 ```
 
 ## Roadmap
 
-- [ ] 开机自启（`SMAppService.mainApp`，设置里可关）
-- [ ] 一键修复：自动循环结束所有占用者直到卸载成功
+- [x] 开机自启（`SMAppService.mainApp`，菜单开关）
+- [x] 一键修复：自动循环结束占用者直到卸载成功
+- [x] 中英双语界面 + 对应语言截图
 - [ ] Spotlight 索引排除引导（`mdutil -i off`，需管理员）
 - [ ] Developer ID 签名 + 公证，下载后无需 Gatekeeper 绕行
-- [ ] 英文界面（当前仅简体中文）
 
 ## License
 

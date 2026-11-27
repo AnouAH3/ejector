@@ -87,7 +87,7 @@ enum SnapshotMode {
             Blocker(
                 pid: 65841,
                 name: "QuickLookUIService",
-                user: "zihanwang",
+                user: "alex",
                 executablePath: "/System/Library/Frameworks/QuickLookUI.framework/Versions/A/Resources/QuickLookUIService",
                 parentPid: 1,
                 kind: .openFile,
@@ -98,7 +98,7 @@ enum SnapshotMode {
             Blocker(
                 pid: 892,
                 name: "Pages",
-                user: "zihanwang",
+                user: "alex",
                 executablePath: "/Applications/Pages.app/Contents/MacOS/Pages",
                 parentPid: 1,
                 kind: .openFile,

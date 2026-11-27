@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-0.2.0}"
 APP_NAME="Ejector"
 APP="dist/$APP_NAME.app"
 DMG="dist/$APP_NAME-$VERSION.dmg"
