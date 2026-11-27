@@ -129,7 +129,7 @@ Ejector 不猜测、不扫全盘，而是**先让系统自己说出元凶**，�
 - 暂未实现：Spotlight 索引排除助手、卡死卷的自动强制卸载、App Store 分发。
 - 结束进程可能丢数据，见上。
 - 非 root 的 `lsof` 只列当前用户能看到的进程；root 占用者靠 DA 指认 + 管理员结束。
-- 未做：开机自启、Spotlight 索引排除、自动接管系统卸载失败、强制卸载（见 `tasks/BACKLOG.md`）。
+- 未做：Spotlight 索引排除、强制卸载、卡死卷的自动接管（见 `tasks/BACKLOG.md`）。
 
 ## 验证
 
