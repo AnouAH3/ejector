@@ -10,7 +10,7 @@
 ![Swift](https://img.shields.io/badge/Swift-6.4-orange)
 ![Size](https://img.shields.io/badge/App-448%20KB-success)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
-![Tests](https://img.shields.io/badge/tests-21%20passing-success)
+![Tests](https://img.shields.io/badge/tests-23%20passing-success)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ## 为什么
@@ -131,7 +131,7 @@ Ejector 不猜测、不扫全盘，而是**先让系统自己说出元凶**，�
 bash scripts/verify.sh
 ```
 
-包含：构建 → 21 个 Swift Testing 单元测试 → 真实 APFS 磁盘映像 + 真实占用进程的端到端验证 → App 打包 → CLI 冒烟。e2e 只碰临时磁盘映像，不碰真实磁盘。
+包含：构建 → 23 个 Swift Testing 单元测试 → 真实 APFS 磁盘映像 + 真实占用进程的端到端验证 → App 打包 → CLI 冒烟。e2e 只碰临时磁盘映像，不碰真实磁盘。
 
 没有 Xcode/预览时可以离线检查界面：
 

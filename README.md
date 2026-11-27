@@ -10,7 +10,7 @@
 ![Swift](https://img.shields.io/badge/Swift-6.4-orange)
 ![Size](https://img.shields.io/badge/App-%3C1%20MB-success)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
-![Tests](https://img.shields.io/badge/tests-21%20passing-success)
+![Tests](https://img.shields.io/badge/tests-23%20passing-success)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ## Why
@@ -131,7 +131,7 @@ Exit codes: `0` success, `2` blocked by processes, `3` bad arguments, `4` needs 
 ## Build & verify
 
 ```bash
-bash scripts/verify.sh   # build → 21 unit tests → real APFS image e2e → app bundle → CLI smoke
+bash scripts/verify.sh   # build → 23 unit tests → real APFS image e2e → app bundle → CLI smoke
 ```
 
 The e2e test mounts a temporary APFS disk image, holds it open from a real process, and verifies diagnose/kill/unmount end to end. No real disk is touched.
